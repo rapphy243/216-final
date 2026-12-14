@@ -25,6 +25,10 @@ public:
         clients.emplace(id, client);
     }
 
+    std::unordered_map<std::string, Client>& getClients() {
+        return clients;
+    }
+
     bool sendPacket(Packet packet) {
         if (clients.count(packet.second) == 0) {
             return false;
