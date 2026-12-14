@@ -112,4 +112,79 @@ int main() {
             }
         }
     }
+
+    Network randomNetwork;
+    int randomRouterCount = (rand() % 5) + 4; // 4 to 8 routers
+    vector<vector<bool>> linkExists(randomRouterCount + 1, vector<bool>(randomRouterCount + 1, false));
+
+    for (int i = 1; i <= randomRouterCount; i++) {
+        randomNetwork.addRouter("R" + to_string(i));
+    }
+
+    cout << "\nRandom network links:\n";
+
+    auto addRandomLink = [&](int first, int second) {
+        short weight = randomWeight();
+        randomNetwork.connectRouters(
+            "R" + to_string(first),
+            "R" + to_string(second),
+            weight
+        );
+        linkExists[first][second] = true;
+        linkExists[second][first] = true;
+
+        cout << "R" << first << " -- R" << second
+             << " (weight " << weight << ")\n";
+    };
+
+    // Random links that keep every router connected.
+    for (int i = 2; i <= randomRouterCount; i++) {
+        int parent = (rand() % (i - 1)) + 1;
+        addRandomLink(parent, i);
+    }
+
+    // Add more links randomly
+    for (int i = 1; i <= randomRouterCount; i++) {
+        for (int j = i + 1; j <= randomRouterCount; j++) {
+            if (!linkExists[i][j] && rand() % 2 == 0) {
+                addRandomLink(i, j);
+            }
+        }
+    }
+
+    // Add a client to every router so any router can be a packet destination.
+    for (int i = 1; i <= randomRouterCount; i++) {
+        randomNetwork.addClient(
+            "R" + to_string(i),
+            Client("RC" + to_string(i))
+        );
+    }
+
+    cout << "\nRandom network packet tests:\n";
+
+    for (int test = 1; test <= 3; test++) {
+        int sourceRouter = (rand() % randomRouterCount) + 1;
+        int destinationRouter = (rand() % randomRouterCount) + 1;
+
+        while (destinationRouter == sourceRouter) {
+            destinationRouter = (rand() % randomRouterCount) + 1;
+        }
+
+        string sourceId = "R" + to_string(sourceRouter);
+        string clientId = "RC" + to_string(destinationRouter);
+        string message = "Random test packet " + to_string(test);
+
+        bool sent = randomNetwork.sendPacket(sourceId, {message, clientId});
+
+        cout << sourceId << " -> " << clientId << ": "
+             << (sent ? "sent" : "failed") << '\n';
+    }
+
+    cout << "Unknown client: "
+         << (randomNetwork.sendPacket("R1", {"Test", "C999"}) ? "sent" : "failed")
+         << '\n';
+
+    cout << "Unknown source: "
+         << (randomNetwork.sendPacket("R999", {"Test", "RC1"}) ? "sent" : "failed")
+         << '\n';
 }
